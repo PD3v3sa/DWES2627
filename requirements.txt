@@ -1,2 +1,2 @@
-zensical>=0.0.74
+mkdocs-material>=9.7,<10
 markdown

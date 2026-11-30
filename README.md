@@ -1,8 +1,6 @@
-# Apuntes de Laravel (Zensical)
+# Apuntes de Laravel (MkDocs)
 
-Proyecto de documentación educativa escrito en **Markdown** y publicado como web estática con **Zensical** y GitHub Pages.
-
-Los apuntes originales y sus PDF se conservan. La web incluye navegación por temas, búsqueda, bloques de código, avisos y diseño adaptable.
+Proyecto de documentación en **Markdown**. Los apuntes están en `docs/` y se convierten en una web con buscador, índice lateral, modo claro/oscuro y botón de copiar en el código.
 
 | Tema | Archivo | PDF |
 |---|---|---|
@@ -11,76 +9,57 @@ Los apuntes originales y sus PDF se conservan. La web incluye navegación por te
 | Seeders, Factories y Fakers | `docs/seeders.md` | `docs/pdf/seeders.pdf` |
 | Desarrollo de un CRUD | `docs/crud.md` | `docs/pdf/crud.pdf` |
 
-## Requisitos
-
-- Python 3.10 o posterior.
-- Git (para subir los cambios a GitHub).
-
 ## Ver y editar en local
 
 ```bash
 python -m venv .venv
-
-# Linux / macOS
-source .venv/bin/activate
-
-# Windows PowerShell
-# .venv\\Scripts\\Activate.ps1
-
+source .venv/bin/activate          # en Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-zensical serve
+mkdocs serve
 ```
 
-Abre `http://127.0.0.1:8000`. Al guardar un archivo `.md`, la vista previa se actualiza.
+Abre `http://127.0.0.1:8000`. Cada vez que guardes un `.md`, la página se recarga sola.
 
-Para generar la web estática:
+## Cómo editar
 
-```bash
-zensical build
-```
-
-El resultado se guarda en `site/`.
-
-## Cómo editar los apuntes
-
-- **Texto y código:** edita los archivos de `docs/`. Los bloques de código usan la sintaxis habitual, por ejemplo ` ```php `, ` ```blade ` y ` ```bash `.
-- **Avisos:** se conserva la sintaxis de admonitions:
+- **Texto y código:** edita los archivos de `docs/`. Los bloques de código se escriben con la sintaxis habitual (<code>```php</code>, <code>```blade</code>, <code>```bash</code>).
+- **Avisos:** usan la sintaxis de *admonitions*. Tipos disponibles: `note`, `tip`, `info`, `warning`, `danger`.
 
   ```markdown
   !!! warning "Título del aviso"
       Contenido del aviso, con 4 espacios de sangría.
   ```
 
-- **Añadir un tema:** crea un archivo Markdown dentro de `docs/` y añádelo a `nav` en `mkdocs.yml`.
-- **Orden de los temas:** modifica la sección `nav` de `mkdocs.yml`.
-- **Diseño:** los ajustes de tema y navegación están en `mkdocs.yml`; los estilos propios están en `docs/stylesheets/extra.css`.
+- **Añadir un tema nuevo:** crea `docs/nombre.md` (empieza por `# Título`) y añádelo a `nav` en `mkdocs.yml`.
+- **Orden de los temas:** el de la sección `nav` de `mkdocs.yml`.
+- **Diseño:** colores y funciones en `mkdocs.yml` (`theme`) y estilos propios en `docs/stylesheets/extra.css`.
 
 ## Generar los PDF
 
-Los PDF existentes se conservan en `docs/pdf/`. El script `scripts/make_pdf.py` permite regenerarlos desde los Markdown. Requiere `markdown` y tener instalado `wkhtmltopdf`:
+Los PDF de `docs/pdf/` se generan desde los mismos `.md`. Tras editar, regénéralos con:
 
 ```bash
-pip install markdown
+pip install markdown        # y tener instalado wkhtmltopdf
 python scripts/make_pdf.py
 ```
 
-Cada tema debe empezar por `# Título` y contener la línea `[Descargar PDF](pdf/tema.pdf)`; el script la elimina del contenido del PDF.
+Cada tema debe empezar con `# Título` y la línea `[Descargar PDF](pdf/tema.pdf)`; el script la quita del PDF.
 
 ## Publicar en GitHub Pages
 
-1. Crea un repositorio en GitHub y sube el contenido de esta carpeta a la rama `main`.
-2. En **Settings → Pages → Build and deployment → Source**, selecciona **GitHub Actions**.
-3. El workflow `.github/workflows/docs.yml` ejecuta `zensical build` y publica el contenido de `site/` automáticamente en GitHub Pages.
-4. Si quieres definir la URL canónica del sitio, descomenta `site_url` en `mkdocs.yml` y sustituye los valores por tu usuario y repositorio:
+1. Sube este proyecto a un repositorio de GitHub (rama `main`).
+2. En **Settings → Pages → Build and deployment → Source**, elige **GitHub Actions**.
+3. Cada `git push` a `main` ejecuta `.github/workflows/docs.yml`, que compila la web y la publica.
+4. Descomenta `site_url` en `mkdocs.yml` y pon tu usuario y repositorio:
+   `https://TU_USUARIO.github.io/NOMBRE_DEL_REPO/`
 
-   ```yaml
-   site_url: https://TU_USUARIO.github.io/NOMBRE_DEL_REPO/
-   ```
+## Sobre Material for MkDocs y Zensical
 
-Cada `git push` a `main` inicia una nueva publicación.
+*Material for MkDocs* dejó de recibir nuevas funciones en noviembre de 2025 y su periodo de mantenimiento terminaba el 5 de noviembre de 2026. Su equipo recomienda **Zensical** para proyectos nuevos, que lee el mismo `mkdocs.yml`. El proyecto funciona hoy tal cual con Material; para probar Zensical:
 
-## Sobre la configuración de Zensical
+```bash
+pip install zensical
+zensical serve
+```
 
-Este proyecto conserva `mkdocs.yml` porque Zensical admite la configuración existente de MkDocs. Así se mantiene la estructura original y se cambia el comando de compilación a `zensical build`. La variante visual `modern` está activada en `theme.variant`.
-
-Consulta la [guía oficial de migración desde MkDocs](https://zensical.org/docs/compatibility/mkdocs/migration/) y la [guía de publicación](https://zensical.org/docs/publish-your-site/).
+Si decides migrar, el flujo de GitHub Actions cambia solo en el comando de compilación (`zensical build`).
