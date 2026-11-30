@@ -5,6 +5,7 @@ site_description: Apuntes de Laravel - modelo de datos, controladores, seeders y
 
 theme:
   name: material
+  variant: modern
   language: es
   palette:
     - media: "(prefers-color-scheme: light)"
