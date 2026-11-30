@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="CRUD completo de notas: rutas dinámicas, formularios, validación, CSRF, @method y Route::resource.">
+<title>Desarrollo de un CRUD en Laravel · Apuntes de Laravel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%93%98%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<aside>
+<p class="crumb"><a href="index.html">← Todos los apuntes</a></p>
+<h1>Desarrollo de un CRUD en Laravel</h1>
+<small>Apuntes de Laravel</small>
+<a class="dl" href="pdf/crud.pdf">Descargar PDF</a>
+<div class="bar"><input id="q" type="search" placeholder="Buscar en los apuntes" aria-label="Buscar en los apuntes"><button id="th" type="button" aria-label="Cambiar tema claro u oscuro">Tema</button></div>
+<nav aria-label="Índice"><ul id="nv"></ul><div id="nada">Sin resultados.</div></nav>
+</aside>
+<main>
+<section id="s1" data-t="¿Qué es un CRUD?">
+<h2>¿Qué es un CRUD?</h2>
+<p>CRUD son las cuatro operaciones básicas de casi cualquier aplicación que gestiona datos:</p>
+<ul>
+<li><strong>Create (Crear):</strong> insertar nuevos datos.</li>
+<li><strong>Read (Leer):</strong> consultar y visualizar datos.</li>
+<li><strong>Update (Actualizar):</strong> modificar datos existentes.</li>
+<li><strong>Delete (Eliminar):</strong> borrar datos.</li>
+</ul>
+<p>Dominarlo es básico para cualquier programador web, y nos sirve para ver cómo interactúan Modelos, Controladores y Vistas, y para aprender cómo funcionan los <strong>formularios</strong> en Laravel.</p>
+<p>Construiremos un CRUD de notas con estas rutas:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Operación</th>
+<th>Verbo HTTP</th>
+<th>Ruta</th>
+<th>Método</th>
+<th>Devuelve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Listar</td>
+<td>GET</td>
+<td><code>/</code></td>
+<td><code>index</code></td>
+<td>Vista del listado</td>
+</tr>
+<tr>
+<td>Formulario de alta</td>
+<td>GET</td>
+<td><code>/note/create</code></td>
+<td><code>create</code></td>
+<td>Vista del formulario</td>
+</tr>
+<tr>
+<td>Guardar</td>
+<td>POST</td>
+<td><code>/note/store</code></td>
+<td><code>store</code></td>
+<td>Redirección</td>
+</tr>
+<tr>
+<td>Ver una nota</td>
+<td>GET</td>
+<td><code>/note/show/{note}</code></td>
+<td><code>show</code></td>
+<td>Vista de detalle</td>
+</tr>
+<tr>
+<td>Formulario de edición</td>
+<td>GET</td>
+<td><code>/note/edit/{note}</code></td>
+<td><code>edit</code></td>
+<td>Vista del formulario</td>
+</tr>
+<tr>
+<td>Actualizar</td>
+<td>PUT</td>
+<td><code>/note/update/{note}</code></td>
+<td><code>update</code></td>
+<td>Redirección</td>
+</tr>
+<tr>
+<td>Eliminar</td>
+<td>DELETE</td>
+<td><code>/note/destroy/{note}</code></td>
+<td><code>destroy</code></td>
+<td>Redirección</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="s2" data-t="Rutas dinámicas">
+<h2>Rutas dinámicas</h2>
+<h3>Parámetros en la URL</h3>
+<p>Una ruta puede aceptar parámetros, de modo que una misma ruta atienda peticiones distintas. Es como una función: el nombre de la ruta es el nombre de la función y los parámetros son sus argumentos.</p>
+<pre><code class="language-php">Route::get('/nota/{id}', function ($id) {
+    return &quot;Mostrando la nota con ID: $id&quot;;
+});
+
+Route::get('/usuario/{id}/nota/{nota_id}', function ($id, $nota_id) {
+    return &quot;Usuario $id - Nota $nota_id&quot;;
+});
+</code></pre>
+<p>Si accedemos a <code>http://localhost:8080/nota/5</code>, veremos «Mostrando la nota con ID: 5».</p>
+<div class="co "><b>Importante</b><p>Laravel pasa los parámetros de la URL a la función <strong>por posición</strong>, en el orden en que aparecen. Los nombres de las variables de la función no tienen que coincidir con los de la ruta (salvo en la inyección de modelos, que veremos más adelante).</p>
+</div>
+<h3>Parámetros opcionales</h3>
+<p>Se marcan con <code>?</code> y la función debe darles un valor por defecto. Un parámetro opcional debe ser el <strong>último</strong> de la URL.</p>
+<pre><code class="language-php">Route::get('/saludo/{nombre?}', function ($nombre = 'Invitado') {
+    return &quot;Hola, $nombre&quot;;
+});
+</code></pre>
+<p><code>/saludo/Laura</code> muestra «Hola, Laura» y <code>/saludo</code> muestra «Hola, Invitado».</p>
+<h3>Restringir un parámetro</h3>
+<p>Para que <code>{id}</code> solo acepte números, se añade una restricción:</p>
+<pre><code class="language-php">Route::get('/nota/{id}', function ($id) {
+    return &quot;Nota ID: $id&quot;;
+})-&gt;whereNumber('id');
+</code></pre>
+<h3>El orden de las rutas importa</h3>
+<p>Laravel evalúa las rutas en el orden en que se definen y usa la primera que coincide.</p>
+<pre><code class="language-php">Route::get('/nota/nueva', fn () =&gt; 'Crear nueva nota');   // primero la fija
+Route::get('/nota/{id}', fn ($id) =&gt; &quot;Nota ID: $id&quot;);     // después la dinámica
+</code></pre>
+<p>Si se invierte el orden, Laravel interpretaría <code>nueva</code> como un ID.</p>
+<div class="co t"><b>Consejo</b><p>Define siempre las rutas fijas antes que las que llevan parámetros: de las más específicas a las más generales.</p>
+</div>
+</section>
+<section id="s3" data-t="Preparar el proyecto">
+<h2>Preparar el proyecto</h2>
+<h3>Migración y modelo</h3>
+<p>Usaremos una tabla <code>notes</code>:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Tipo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>Entero, autoincremental</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>String</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>Text</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>Date</td>
+</tr>
+<tr>
+<td><code>done</code></td>
+<td>Boolean</td>
+</tr>
+</tbody>
+</table></div>
+<p>Con un solo comando se crean el modelo y la migración (con <code>-c</code> también el controlador):</p>
+<pre><code class="language-bash">php artisan make:model Note -m
+</code></pre>
+<p>Edita <code>database/migrations/xxxx_xx_xx_create_notes_table.php</code>:</p>
+<pre><code class="language-php">&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('notes', function (Blueprint $table) {
+            $table-&gt;id();
+            $table-&gt;string('title');
+            $table-&gt;text('description');
+            $table-&gt;date('date');
+            $table-&gt;boolean('done')-&gt;default(false);
+            $table-&gt;timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('notes');
+    }
+};
+</code></pre>
+<p>Y ejecútala:</p>
+<pre><code class="language-bash">php artisan migrate
+</code></pre>
+<div class="co "><b>Nota</b><p>Si necesitas empezar de cero, <code>php artisan migrate:fresh</code> borra todas las tablas y vuelve a ejecutar las migraciones. <code>migrate:reset</code> solo <strong>revierte</strong> las migraciones (ejecuta sus métodos <code>down</code>) y no elimina ningún archivo.</p>
+</div>
+<h3>El modelo <code>Note</code></h3>
+<pre><code class="language-php">&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Note extends Model
+{
+    protected $fillable = ['title', 'description', 'date', 'done'];
+
+    protected $casts = [
+        'date' =&gt; 'date',
+        'done' =&gt; 'boolean',
+    ];
+}
+</code></pre>
+<ul>
+<li><code>$fillable</code>: campos que se pueden asignar en masa (con <code>create()</code> o <code>update()</code>).</li>
+<li><code>$casts</code>: convierte los valores al leerlos. Con <code>'date' =&gt; 'date'</code> el campo es un objeto Carbon (<code>$note-&gt;date-&gt;format('d/m/Y')</code>) y con <code>'done' =&gt; 'boolean'</code> obtenemos <code>true</code>/<code>false</code>.</li>
+</ul>
+<div class="co w"><b>Aviso</b><p>Usa <code>$fillable</code> <strong>o</strong> <code>$guarded</code>, no los dos a la vez: <code>$guarded</code> es la lista contraria (campos prohibidos) y combinarlos solo genera confusión.</p>
+</div>
+<h3>El controlador y la primera ruta</h3>
+<pre><code class="language-bash">php artisan make:controller NoteController
+</code></pre>
+<p>Para ver el circuito completo, empezamos con un método <code>show</code> que solo muestra el ID recibido:</p>
+<pre><code class="language-php">public function show($id)
+{
+    return view('notes.show', compact('id'));
+}
+</code></pre>
+<pre><code class="language-php">use App\Http\Controllers\NoteController;
+
+Route::get('/note/{id}', [NoteController::class, 'show']);
+</code></pre>
+<pre><code class="language-blade">&lt;h1&gt;Detalle de Nota&lt;/h1&gt;
+&lt;p&gt;El ID de la nota es: {{ $id }}&lt;/p&gt;
+</code></pre>
+<p>Accediendo a <code>/note/5</code> veremos «El ID de la nota es: 5».</p>
+<div class="co "><b>Nota</b><p>Este <code>show</code> y su ruta son solo de prueba: más adelante los sustituiremos por la versión definitiva, que busca la nota en la base de datos.</p>
+</div>
+<h3>La función <code>compact()</code></h3>
+<p><code>compact('variable')</code> crea el array <code>['variable' =&gt; $variable]</code> que se pasa a la vista. Solo sirve cuando la clave coincide con el nombre de la variable.</p>
+</section>
+<section id="s4" data-t="Listar las notas">
+<h2>Listar las notas</h2>
+<h3>Ruta y método <code>index</code></h3>
+<pre><code class="language-php">Route::get('/', [NoteController::class, 'index'])-&gt;name('note.index');
+</code></pre>
+<pre><code class="language-php">use App\Models\Note;
+
+public function index()
+{
+    $notes = Note::orderByDesc('date')-&gt;get();
+
+    return view('notes.index', compact('notes'));
+}
+</code></pre>
+<h3>Layout base</h3>
+<p><code>resources/views/layouts/app.blade.php</code>:</p>
+<pre><code class="language-blade">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;es&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+    &lt;title&gt;@yield('title')&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;header&gt;
+        &lt;h1&gt;Mi Aplicación de Notas&lt;/h1&gt;
+        &lt;nav&gt;
+            &lt;a href=&quot;{{ route('note.index') }}&quot;&gt;Inicio&lt;/a&gt; |
+            &lt;a href=&quot;{{ route('note.create') }}&quot;&gt;Crear Nota&lt;/a&gt;
+        &lt;/nav&gt;
+    &lt;/header&gt;
+    &lt;main&gt;
+        @if (session('status'))
+            &lt;p&gt;&lt;strong&gt;{{ session('status') }}&lt;/strong&gt;&lt;/p&gt;
+        @endif
+
+        @yield('content')
+    &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<p>El bloque <code>@if (session('status'))</code> mostrará los mensajes que enviemos con <code>-&gt;with('status', '...')</code> tras crear, editar o eliminar.</p>
+<h3>Vista del listado</h3>
+<p><code>resources/views/notes/index.blade.php</code>. <code>@foreach</code> recorre una colección pero no gestiona el caso de que esté vacía; <code>@forelse</code> sí, con su bloque <code>@empty</code>.</p>
+<pre><code class="language-blade">@extends('layouts.app')
+
+@section('title', 'Listado de Notas')
+
+@section('content')
+    &lt;h2&gt;Listado de Notas&lt;/h2&gt;
+
+    @forelse ($notes as $note)
+        &lt;div&gt;
+            &lt;h3&gt;
+                &lt;a href=&quot;{{ route('note.show', $note) }}&quot;&gt;{{ $note-&gt;title }}&lt;/a&gt;
+            &lt;/h3&gt;
+            &lt;p&gt;{{ $note-&gt;description }}&lt;/p&gt;
+            &lt;small&gt;{{ $note-&gt;date-&gt;format('d/m/Y') }}&lt;/small&gt;
+
+            &lt;div&gt;
+                &lt;a href=&quot;{{ route('note.edit', $note) }}&quot;&gt;Editar&lt;/a&gt;
+
+                &lt;form action=&quot;{{ route('note.destroy', $note) }}&quot; method=&quot;POST&quot;
+                      style=&quot;display:inline&quot;
+                      onsubmit=&quot;return confirm('¿Eliminar esta nota?')&quot;&gt;
+                    @csrf
+                    @method('DELETE')
+                    &lt;button type=&quot;submit&quot;&gt;Eliminar&lt;/button&gt;
+                &lt;/form&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+    @empty
+        &lt;p&gt;No hay notas disponibles.&lt;/p&gt;
+    @endforelse
+@endsection
+</code></pre>
+<p>Este listado adelanta dos directivas que veremos enseguida:</p>
+<ul>
+<li><code>@method('DELETE')</code>: los formularios HTML solo permiten <code>GET</code> y <code>POST</code>, así que esta directiva simula el método <code>DELETE</code>.</li>
+<li><code>@csrf</code>: protege el formulario contra ataques CSRF.</li>
+</ul>
+<div class="co "><b>Nota</b><p>A <code>route()</code> se le puede pasar el modelo directamente (<code>route('note.show', $note)</code>): Laravel usa su clave primaria para rellenar <code>{note}</code>.</p>
+</div>
+</section>
+<section id="s5" data-t="Crear una nota">
+<h2>Crear una nota</h2>
+<p>Necesitamos tres piezas para mostrar el formulario y dos más para guardarlo.</p>
+<h3>Ruta, método y vista del formulario</h3>
+<pre><code class="language-php">Route::get('/note/create', [NoteController::class, 'create'])-&gt;name('note.create');
+</code></pre>
+<pre><code class="language-php">public function create()
+{
+    return view('notes.create');
+}
+</code></pre>
+<p><code>resources/views/notes/create.blade.php</code>:</p>
+<pre><code class="language-blade">@extends('layouts.app')
+
+@section('title', 'Crear Nueva Nota')
+
+@section('content')
+    &lt;h2&gt;Crear Nota&lt;/h2&gt;
+
+    &lt;form action=&quot;{{ route('note.store') }}&quot; method=&quot;POST&quot;&gt;
+        @csrf
+
+        &lt;label for=&quot;title&quot;&gt;Título:&lt;/label&gt;
+        &lt;input id=&quot;title&quot; type=&quot;text&quot; name=&quot;title&quot; value=&quot;{{ old('title') }}&quot; required&gt;
+        @error('title') &lt;p&gt;{{ $message }}&lt;/p&gt; @enderror
+
+        &lt;label for=&quot;description&quot;&gt;Descripción:&lt;/label&gt;
+        &lt;textarea id=&quot;description&quot; name=&quot;description&quot; required&gt;{{ old('description') }}&lt;/textarea&gt;
+        @error('description') &lt;p&gt;{{ $message }}&lt;/p&gt; @enderror
+
+        &lt;label for=&quot;date&quot;&gt;Fecha:&lt;/label&gt;
+        &lt;input id=&quot;date&quot; type=&quot;date&quot; name=&quot;date&quot; value=&quot;{{ old('date') }}&quot; required&gt;
+        @error('date') &lt;p&gt;{{ $message }}&lt;/p&gt; @enderror
+
+        &lt;label for=&quot;done&quot;&gt;Completada:&lt;/label&gt;
+        &lt;input id=&quot;done&quot; type=&quot;checkbox&quot; name=&quot;done&quot; value=&quot;1&quot; @checked(old('done'))&gt;
+
+        &lt;button type=&quot;submit&quot;&gt;Guardar&lt;/button&gt;
+        &lt;a href=&quot;{{ route('note.index') }}&quot;&gt;Cancelar&lt;/a&gt;
+    &lt;/form&gt;
+@endsection
+</code></pre>
+<ul>
+<li><code>old('campo')</code> recupera lo que el usuario escribió si la validación falla, para no obligarle a rellenarlo todo de nuevo.</li>
+<li><code>@error('campo')</code> muestra el mensaje de error de ese campo.</li>
+</ul>
+<h3>Ruta y método <code>store</code></h3>
+<pre><code class="language-php">Route::post('/note/store', [NoteController::class, 'store'])-&gt;name('note.store');
+</code></pre>
+<p>Los atributos <code>required</code> del HTML solo ayudan al usuario: cualquiera puede saltárselos. <strong>Hay que validar siempre en el servidor.</strong></p>
+<pre><code class="language-php">public function store(Request $request)
+{
+    $data = $request-&gt;validate([
+        'title'       =&gt; ['required', 'string', 'max:255'],
+        'description' =&gt; ['required', 'string'],
+        'date'        =&gt; ['required', 'date'],
+        'done'        =&gt; ['sometimes', 'boolean'],
+    ]);
+    $data['done'] = $request-&gt;boolean('done');
+
+    Note::create($data);
+
+    return redirect()-&gt;route('note.index')-&gt;with('status', 'Nota creada');
+}
+</code></pre>
+<p>Si la validación falla, Laravel redirige automáticamente al formulario con los errores y los valores antiguos. Si pasa, <code>validate()</code> devuelve <strong>solo</strong> los campos validados.</p>
+<p>También se puede guardar asignando campo a campo:</p>
+<pre><code class="language-php">$note = new Note();
+$note-&gt;title = $data['title'];
+$note-&gt;description = $data['description'];
+$note-&gt;date = $data['date'];
+$note-&gt;done = $data['done'];
+$note-&gt;save();
+</code></pre>
+<div class="co w"><b>Aviso</b><p>Evita <code>Note::create($request-&gt;all())</code>: guarda todo lo que llegue en la petición. Aunque <code>$fillable</code> te protege de los campos no permitidos, es mejor guardar solo lo validado.</p>
+</div>
+<h3>El problema de los checkbox</h3>
+<p>Un checkbox sin marcar <strong>no se envía</strong> en la petición: la clave <code>done</code> no existe. <code>$request-&gt;boolean('done')</code> devuelve <code>true</code> si el checkbox llegó marcado y <code>false</code> si no. En <code>store</code> el problema es menor, porque la columna tiene <code>default(false)</code>, pero en <code>update</code> es real: un campo que estaba a <code>true</code> nunca volvería a <code>false</code>.</p>
+<h3>¿Cómo funciona CSRF?</h3>
+<p>CSRF (<em>Cross-Site Request Forgery</em>) es un ataque en el que otra web hace que tu navegador envíe un formulario a nuestra aplicación sin que lo sepas.</p>
+<ol>
+<li>Laravel genera un token único para cada sesión de usuario.</li>
+<li>La directiva <code>@csrf</code> lo incluye como campo oculto <strong>en los formularios donde la escribas</strong>.</li>
+<li>Al recibir el formulario, un middleware comprueba que el token coincide con el de la sesión.</li>
+<li>Si falta o no coincide, Laravel responde con un error <code>419 (Page Expired)</code>.</li>
+</ol>
+</section>
+<section id="s6" data-t="Editar y actualizar">
+<h2>Editar y actualizar</h2>
+<h3>Ruta y método <code>edit</code></h3>
+<pre><code class="language-php">Route::get('/note/edit/{note}', [NoteController::class, 'edit'])-&gt;name('note.edit');
+</code></pre>
+<p>Hay dos formas de recibir la nota. La primera recibe el ID y la busca. <code>findOrFail</code> responde con un 404 si no existe.</p>
+<pre><code class="language-php">public function edit($id)
+{
+    $note = Note::findOrFail($id);
+
+    return view('notes.edit', compact('note'));
+}
+</code></pre>
+<p>La segunda usa <strong>inyección de modelo</strong>: si el parámetro de la función lleva el tipo <code>Note</code> y su nombre coincide con el de la ruta (<code>{note}</code>), Laravel busca la nota por nosotros y devuelve un 404 si no existe. Es la forma recomendada.</p>
+<pre><code class="language-php">public function edit(Note $note)
+{
+    return view('notes.edit', compact('note'));
+}
+</code></pre>
+<h3>Simular <code>PUT</code> con <code>@method</code></h3>
+<p>Un formulario HTML solo puede enviar <code>GET</code> o <code>POST</code>. La directiva <code>@method('PUT')</code> añade un campo oculto <code>_method=PUT</code>: el navegador envía un <code>POST</code> y Laravel lo trata como una petición <code>PUT</code>. Va dentro del formulario, junto a <code>@csrf</code>.</p>
+<pre><code class="language-blade">&lt;form action=&quot;{{ route('note.update', $note) }}&quot; method=&quot;POST&quot;&gt;
+    @csrf
+    @method('PUT')
+    &lt;!-- campos --&gt;
+&lt;/form&gt;
+</code></pre>
+<h3>Vista <code>resources/views/notes/edit.blade.php</code></h3>
+<pre><code class="language-blade">@extends('layouts.app')
+
+@section('title', 'Editar Nota')
+
+@section('content')
+    &lt;h2&gt;Editar Nota&lt;/h2&gt;
+
+    &lt;form action=&quot;{{ route('note.update', $note) }}&quot; method=&quot;POST&quot;&gt;
+        @csrf
+        @method('PUT')
+
+        &lt;label for=&quot;title&quot;&gt;Título:&lt;/label&gt;
+        &lt;input id=&quot;title&quot; type=&quot;text&quot; name=&quot;title&quot; value=&quot;{{ old('title', $note-&gt;title) }}&quot; required&gt;
+        @error('title') &lt;p&gt;{{ $message }}&lt;/p&gt; @enderror
+
+        &lt;label for=&quot;description&quot;&gt;Descripción:&lt;/label&gt;
+        &lt;textarea id=&quot;description&quot; name=&quot;description&quot; required&gt;{{ old('description', $note-&gt;description) }}&lt;/textarea&gt;
+        @error('description') &lt;p&gt;{{ $message }}&lt;/p&gt; @enderror
+
+        &lt;label for=&quot;date&quot;&gt;Fecha:&lt;/label&gt;
+        &lt;input id=&quot;date&quot; type=&quot;date&quot; name=&quot;date&quot;
+               value=&quot;{{ old('date', $note-&gt;date-&gt;format('Y-m-d')) }}&quot; required&gt;
+        @error('date') &lt;p&gt;{{ $message }}&lt;/p&gt; @enderror
+
+        &lt;label for=&quot;done&quot;&gt;Completada:&lt;/label&gt;
+        &lt;input id=&quot;done&quot; type=&quot;checkbox&quot; name=&quot;done&quot; value=&quot;1&quot; @checked(old('done', $note-&gt;done))&gt;
+
+        &lt;button type=&quot;submit&quot;&gt;Actualizar&lt;/button&gt;
+        &lt;a href=&quot;{{ route('note.index') }}&quot;&gt;Cancelar&lt;/a&gt;
+    &lt;/form&gt;
+@endsection
+</code></pre>
+<div class="co w"><b>Aviso</b><p>Un <code>&lt;input type="date"&gt;</code> solo acepta el formato <code>Y-m-d</code>. Por eso se escribe <code>$note-&gt;date-&gt;format('Y-m-d')</code>: con el cast a fecha, imprimir <code>$note-&gt;date</code> directamente incluiría la hora y el campo aparecería vacío.</p>
+</div>
+<h3>Ruta y método <code>update</code></h3>
+<pre><code class="language-php">Route::put('/note/update/{note}', [NoteController::class, 'update'])-&gt;name('note.update');
+</code></pre>
+<pre><code class="language-php">public function update(Request $request, Note $note)
+{
+    $data = $request-&gt;validate([
+        'title'       =&gt; ['required', 'string', 'max:255'],
+        'description' =&gt; ['required', 'string'],
+        'date'        =&gt; ['required', 'date'],
+        'done'        =&gt; ['sometimes', 'boolean'],
+    ]);
+    $data['done'] = $request-&gt;boolean('done');
+
+    $note-&gt;update($data);
+
+    return redirect()-&gt;route('note.index')-&gt;with('status', 'Nota actualizada');
+}
+</code></pre>
+<p>Con la otra forma, la firma sería <code>update(Request $request, $id)</code> y la primera línea del cuerpo <code>$note = Note::findOrFail($id);</code>.</p>
+</section>
+<section id="s7" data-t="Mostrar y eliminar">
+<h2>Mostrar y eliminar</h2>
+<h3>Mostrar una nota</h3>
+<p>Sustituimos el <code>show</code> de prueba (y su ruta) por la versión definitiva:</p>
+<pre><code class="language-php">Route::get('/note/show/{note}', [NoteController::class, 'show'])-&gt;name('note.show');
+</code></pre>
+<pre><code class="language-php">public function show(Note $note)
+{
+    return view('notes.show', compact('note'));
+}
+</code></pre>
+<p><code>resources/views/notes/show.blade.php</code>:</p>
+<pre><code class="language-blade">@extends('layouts.app')
+
+@section('title', 'Detalle de Nota')
+
+@section('content')
+    &lt;h2&gt;{{ $note-&gt;title }}&lt;/h2&gt;
+    &lt;p&gt;{{ $note-&gt;description }}&lt;/p&gt;
+    &lt;p&gt;Fecha: {{ $note-&gt;date-&gt;format('d/m/Y') }}&lt;/p&gt;
+    &lt;p&gt;Estado: {{ $note-&gt;done ? 'Completada' : 'Pendiente' }}&lt;/p&gt;
+    &lt;a href=&quot;{{ route('note.index') }}&quot;&gt;Volver&lt;/a&gt;
+@endsection
+</code></pre>
+<h3>Eliminar una nota</h3>
+<pre><code class="language-php">Route::delete('/note/destroy/{note}', [NoteController::class, 'destroy'])-&gt;name('note.destroy');
+</code></pre>
+<pre><code class="language-php">public function destroy(Note $note)
+{
+    $note-&gt;delete();
+
+    return redirect()-&gt;route('note.index')-&gt;with('status', 'Nota eliminada');
+}
+</code></pre>
+<p><code>delete()</code> elimina el registro de la base de datos. Con <code>findOrFail</code> sería igual que en <code>edit</code>: recibir <code>$id</code>, buscar la nota y llamar a <code>delete()</code>.</p>
+<div class="co c"><b>Cuidado</b><p>Borrar es irreversible. Por eso el formulario del listado pide confirmación con <code>onsubmit="return confirm(...)"</code>.</p>
+</div>
+</section>
+<section id="s8" data-t="Probar el CRUD">
+<h2>Probar el CRUD</h2>
+<p>Al no usar CSS, el aspecto es muy básico; en un proyecto real habría que aplicar estilos. Comprueba cada operación:</p>
+<ol>
+<li><strong>Listar:</strong> accede a <code>/</code>.</li>
+<li><strong>Crear:</strong> pulsa «Crear Nota» (<code>/note/create</code>), rellena el formulario y envíalo a <code>/note/store</code>. Volverás al listado con la nota y los enlaces para editar y eliminar.</li>
+<li><strong>Editar:</strong> pulsa «Editar» (<code>/note/edit/{id}</code>), modifica los datos y envía el formulario a <code>/note/update/{id}</code>.</li>
+<li><strong>Mostrar:</strong> pulsa el título de una nota (<code>/note/show/{id}</code>) y después «Volver».</li>
+<li><strong>Eliminar:</strong> pulsa «Eliminar» y confirma. Se envía un <code>DELETE</code> a <code>/note/destroy/{id}</code>.</li>
+<li><strong>Errores:</strong> envía el formulario de alta con la fecha vacía o un título de más de 255 caracteres y comprueba los mensajes y los valores conservados. Prueba también <code>/note/show/9999</code> (404).</li>
+</ol>
+</section>
+<section id="s9" data-t="Simplificar con Route::resource">
+<h2>Simplificar con Route::resource</h2>
+<p>Las siete rutas que hemos escrito a mano siguen una convención tan común que Laravel las genera con una sola línea. Con un controlador de recursos (<code>--resource</code>) y <code>--model=Note</code> la inyección de modelo ya viene escrita en los métodos:</p>
+<pre><code class="language-bash">php artisan make:controller NoteController --resource --model=Note
+</code></pre>
+<pre><code class="language-php">Route::resource('notes', NoteController::class);
+</code></pre>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Verbo</th>
+<th>URI</th>
+<th>Método</th>
+<th>Nombre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/notes</code></td>
+<td><code>index</code></td>
+<td><code>notes.index</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/notes/create</code></td>
+<td><code>create</code></td>
+<td><code>notes.create</code></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/notes</code></td>
+<td><code>store</code></td>
+<td><code>notes.store</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/notes/{note}</code></td>
+<td><code>show</code></td>
+<td><code>notes.show</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/notes/{note}/edit</code></td>
+<td><code>edit</code></td>
+<td><code>notes.edit</code></td>
+</tr>
+<tr>
+<td>PUT/PATCH</td>
+<td><code>/notes/{note}</code></td>
+<td><code>update</code></td>
+<td><code>notes.update</code></td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/notes/{note}</code></td>
+<td><code>destroy</code></td>
+<td><code>notes.destroy</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Para migrar el CRUD, cambia en las vistas <code>note.</code> por <code>notes.</code> en todas las llamadas a <code>route()</code>. Con <code>-&gt;only([...])</code> o <code>-&gt;except([...])</code> se limitan las rutas generadas.</p>
+</section>
+<section id="s10" data-t="Tipado en el controlador">
+<h2>Tipado en el controlador</h2>
+<p>Tipar los parámetros mejora la legibilidad y el control de errores. Tipar el retorno ayuda a Laravel y a las herramientas de análisis estático a comprobar que el método devuelve lo esperado.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Uso</th>
+<th>Importación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>View</code></td>
+<td>Devolver vistas</td>
+<td><code>Illuminate\View\View</code></td>
+</tr>
+<tr>
+<td><code>RedirectResponse</code></td>
+<td>Redirecciones</td>
+<td><code>Illuminate\Http\RedirectResponse</code></td>
+</tr>
+<tr>
+<td><code>JsonResponse</code></td>
+<td>APIs</td>
+<td><code>Illuminate\Http\JsonResponse</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>El controlador completo, con los tipos importados y sin repetir las reglas de validación:</p>
+<pre><code class="language-php">&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Note;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class NoteController extends Controller
+{
+    public function index(): View
+    {
+        $notes = Note::orderByDesc('date')-&gt;get();
+
+        return view('notes.index', compact('notes'));
+    }
+
+    public function create(): View
+    {
+        return view('notes.create');
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        Note::create($this-&gt;datos($request));
+
+        return redirect()-&gt;route('note.index')-&gt;with('status', 'Nota creada');
+    }
+
+    public function show(Note $note): View
+    {
+        return view('notes.show', compact('note'));
+    }
+
+    public function edit(Note $note): View
+    {
+        return view('notes.edit', compact('note'));
+    }
+
+    public function update(Request $request, Note $note): RedirectResponse
+    {
+        $note-&gt;update($this-&gt;datos($request));
+
+        return redirect()-&gt;route('note.index')-&gt;with('status', 'Nota actualizada');
+    }
+
+    public function destroy(Note $note): RedirectResponse
+    {
+        $note-&gt;delete();
+
+        return redirect()-&gt;route('note.index')-&gt;with('status', 'Nota eliminada');
+    }
+
+    private function datos(Request $request): array
+    {
+        $data = $request-&gt;validate([
+            'title'       =&gt; ['required', 'string', 'max:255'],
+            'description' =&gt; ['required', 'string'],
+            'date'        =&gt; ['required', 'date'],
+            'done'        =&gt; ['sometimes', 'boolean'],
+        ]);
+        $data['done'] = $request-&gt;boolean('done');
+
+        return $data;
+    }
+}
+</code></pre>
+</section>
+<section id="s11" data-t="Ejercicios">
+<h2>Ejercicios</h2>
+<ol>
+<li>Añade a las notas un campo <code>priority</code> (1 a 3) con una migración nueva que use <code>after('date')</code>. Inclúyelo en <code>$fillable</code>, la validación, los formularios y las vistas.</li>
+<li>Crea la ruta <code>/note/pending</code> que liste solo las notas con <code>done = false</code>. ¿Dónde tienes que definirla respecto a <code>/note/show/{note}</code>?</li>
+<li>Restringe <code>{note}</code> a números con <code>whereNumber('note')</code> y comprueba qué responde <code>/note/show/abc</code>.</li>
+<li>Sustituye las siete rutas por <code>Route::resource</code> y actualiza los nombres en las vistas.</li>
+<li>Reto: mueve las reglas de validación a una clase con <code>php artisan make:request StoreNoteRequest</code> y úsala en <code>store</code> y <code>update</code>.</li>
+</ol></section>
+<div class="pn2"><a href="seeders.html">← Seeders, Factories y Fakers</a><span></span></div>
+</main>
+<script src="assets/app.js"></script>
+</body>
+</html>
